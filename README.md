@@ -1,0 +1,77 @@
+# Delta Rail
+
+Delta Rail is a natural-language wallet agent with hard safety rails.
+
+It turns requests like:
+- `send 50 USDC to vitalik.eth`
+- `swap 200 USDC to ETH and send it to 0x...`
+
+into a structured execution flow:
+1. parse intent
+2. resolve recipient / asset / chain
+3. run policy checks
+4. simulate / preview
+5. require approval if needed
+6. execute through constrained wallet permissions
+7. return a receipt
+
+## Why
+
+Most agentic transaction demos optimize for autonomy. Guardrail optimizes for **trust**.
+
+The goal is to let humans use natural language for blockchain actions without giving up:
+- safety
+- control
+- auditability
+- verifiable execution
+
+## Target tracks
+
+- Best Use of Delegations (MetaMask)
+- Agents With Receipts — ERC-8004
+- Best Agent on Celo
+
+## MVP
+
+The MVP focuses on one narrow, real flow:
+- user asks to send a token
+- system parses the request
+- system previews exact execution
+- policy engine decides whether it can proceed
+- execution returns a receipt
+
+## Repo structure
+
+- `docs/architecture.md` — system design
+- `docs/mvp-plan.md` — implementation phases and demo plan
+- `src/types.ts` — shared contracts
+- `src/parser/` — natural language -> structured intent
+- `src/resolver/` — ENS, token, chain normalization
+- `src/policy/` — safety rules and approval decisions
+- `src/simulator/` — preview generation
+- `src/executor/` — transaction execution
+- `src/receipt/` — receipt creation and storage
+- `src/balance/` — cross-chain native + ERC-20 balance checks
+- `src/bridge/` — live bridge quote lookup and provider abstraction
+
+## Current capabilities
+
+- parse simple transfer intents
+- understand simple balance questions like `how much usdt do i have`
+- resolve ENS recipients
+- preview policy decisions
+- check native balances for a placeholder sender across major Ethereum networks/L2s
+- check tracked ERC-20 balances, starting with USDC across major networks and cUSD on Celo
+- produce a funding plan that bridges USDC to Celo when Celo is short
+- fetch a live bridge quote through a public aggregator fallback, with partner-provider preference hooks
+
+## Scripts
+
+- `npm run demo` — parser + preview demo
+- `npm run balances` — cross-chain native + tracked ERC-20 balance snapshot for the placeholder sender address
+- `npm run query -- "how much usdc do i have"` — simple natural-language balance query demo
+- `npm run funding -- 5` — plan how to source and bridge enough USDC to Celo, with a recommended source route
+
+## Status
+
+Scaffolded and growing. Core implementation next.

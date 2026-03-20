@@ -1,0 +1,20 @@
+{
+  "name": "delta-rail",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "node --loader ts-node/esm src/index.ts",
+    "balances": "node --loader ts-node/esm src/balance-demo.ts",
+    "query": "node --loader ts-node/esm src/query-demo.ts",
+    "funding": "node --loader ts-node/esm src/funding-demo.ts"
+  },
+  "dependencies": {
+    "viem": "^2.37.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.6.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.2"
+  }
+}
