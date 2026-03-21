@@ -39,7 +39,7 @@ export function App() {
     try {
       const accounts = (await window.ethereum.request({ method: 'eth_requestAccounts' })) as string[];
       setWalletAddress(accounts[0] || '');
-      setStatus(accounts[0] ? 'Wallet connected.' : 'No wallet returned.');
+      setStatus(accounts[0] ? '' : 'No wallet returned.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : String(error));
     }
