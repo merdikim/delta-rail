@@ -80,7 +80,7 @@ export function App() {
     <main className="page">
       <div className="box">
         <h1>Delta Rail</h1>
-        <p className="sub">Grant your Delta Rail agent a maximum USDC spending permission.</p>
+        <p className="sub">Grant your Delta Rail agent a maximum USDC spending permission by entering the agent wallet address below.</p>
 
         <button onClick={walletAddress ? disconnectWallet : connectWallet}>
           {walletAddress ? 'Disconnect Wallet' : 'Connect MetaMask'}
