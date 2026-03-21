@@ -85,9 +85,7 @@ export function App() {
           {walletAddress ? 'Disconnect Wallet' : 'Connect MetaMask'}
         </button>
 
-        <p className="address">
-          {walletAddress ? `Connected: ${truncateAddress(walletAddress)}` : 'Connected: not connected'}
-        </p>
+        {walletAddress ? <p className="address">Connected: {truncateAddress(walletAddress)}</p> : null}
         <input value={sessionAddress} readOnly placeholder="Delta Rail session account" />
         <input value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} placeholder="Max USDC amount" />
 
