@@ -19,15 +19,16 @@ function truncateAddress(value: string) {
 }
 
 export function App() {
-  const [walletAddress, setWalletAddress] = useState('');
-  const [maxAmount, setMaxAmount] = useState('2');
-  const [result, setResult] = useState('');
-  const [status, setStatus] = useState('');
-
-  const sessionAddress = useMemo(
+  const defaultSessionAddress = useMemo(
     () => (import.meta.env.VITE_DELTA_RAIL_SESSION_ADDRESS as string | undefined) || '',
     []
   );
+
+  const [walletAddress, setWalletAddress] = useState('');
+  const [sessionAddress, setSessionAddress] = useState(defaultSessionAddress);
+  const [maxAmount, setMaxAmount] = useState('2');
+  const [result, setResult] = useState('');
+  const [status, setStatus] = useState('');
 
   async function connectWallet() {
     if (!window.ethereum) {
