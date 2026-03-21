@@ -87,10 +87,10 @@ export function App() {
         </button>
 
         {walletAddress ? <p className="address">Connected: {truncateAddress(walletAddress)}</p> : null}
-        <input value={sessionAddress} readOnly placeholder="Delta Rail session account" />
-        <input value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} placeholder="Max USDC amount" />
+        <input value={sessionAddress} onChange={(e) => setSessionAddress(e.target.value)} placeholder="Delta Rail session account" />
+        <input value={maxAmount} onChange={(e) => setMaxAmount(e.target.value)} placeholder="Maximum USDC Delta Rail can spend" />
 
-        <button onClick={buildRequest}>Build Request</button>
+        <button onClick={buildRequest}>Create Delta Rail Permission</button>
 
         <div className="status">{status}</div>
         <pre>{result || 'Request output appears here.'}</pre>
