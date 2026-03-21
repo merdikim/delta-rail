@@ -26,7 +26,7 @@ export function App() {
 
   const [walletAddress, setWalletAddress] = useState('');
   const [sessionAddress, setSessionAddress] = useState(defaultSessionAddress);
-  const [maxAmount, setMaxAmount] = useState('1');
+  const [maxAmount, setMaxAmount] = useState('');
   const [result, setResult] = useState('');
   const [status, setStatus] = useState('');
 
