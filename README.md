@@ -97,6 +97,7 @@ Delta Rail maintains a small USDC reserve on Celo for gas.
 That means:
 - displayed Celo balance is not always the same as safe direct-send capacity
 - direct-send decisions use a `max sendable now` calculation
+- bridge flows target the requested amount plus Celo gas reserve and a safety buffer
 - bridge flows also re-check actual Celo balance after the bridge before final send
 
 ## Scripts

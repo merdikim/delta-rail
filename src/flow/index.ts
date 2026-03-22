@@ -6,6 +6,7 @@ import { sendUsdcOnCelo } from '../executor/index.js';
 import { loadSessionAccount } from '../session/index.js';
 
 const CELO_USDC_GAS_RESERVE = 0.01;
+const BRIDGE_SAFETY_BUFFER = 0.02;
 
 export async function sendUsdcIntentWithAutoBridge(params: {
   recipientInput: string;
@@ -47,11 +48,13 @@ export async function sendUsdcIntentWithAutoBridge(params: {
   }
 
   const deficit = desiredAmount - directMaxSendable;
-  const bridgeTarget = desiredAmount + CELO_USDC_GAS_RESERVE;
-  const initialPlan = await planBridgeFundingToCelo(session.address, 'USDC', bridgeTarget);
-  const initialStep = initialPlan.steps[0];
+  const bridgeTarget = desiredAmount + CELO_USDC_GAS_RESERVE + BRIDGE_SAFETY_BUFFER;
+  const freshCapacity = await getUsdcSendCapacity(session.address);
+  const bestFreshSource = freshCapacity.byChain
+    .filter((item) => item.chain !== 'Celo' && item.amount > 0)
+    .sort((a, b) => sourcePriority(b.chain, b.amount, deficit) - sourcePriority(a.chain, a.amount, deficit))[0];
 
-  if (!initialStep) {
+  if (!bestFreshSource) {
     return {
       status: 'failed',
       stage: 'bridge_planning',
@@ -60,17 +63,18 @@ export async function sendUsdcIntentWithAutoBridge(params: {
     };
   }
 
+  const initialPlan = await planBridgeFundingToCelo(session.address, 'USDC', bridgeTarget);
+  const planStepForFreshSource = initialPlan.steps.find((step) => step.chain === bestFreshSource.chain);
   const quotedArrival = Number(initialPlan.quotedToAmount || 0);
-  const quotedInput = Number(initialStep.amountToBridge || 0);
+  const quotedInput = Number(planStepForFreshSource?.amountToBridge || Math.min(bestFreshSource.amount, deficit));
   const efficiency = quotedArrival > 0 && quotedInput > 0 ? quotedArrival / quotedInput : 0.95;
-  const sourceAvailable = Number(initialStep.available || 0);
   const requiredSourceAmount = Math.min(
-    sourceAvailable,
-    Number((deficit / Math.max(efficiency, 0.000001) + 0.001).toFixed(6))
+    bestFreshSource.amount,
+    Number((deficit / Math.max(efficiency, 0.000001) + BRIDGE_SAFETY_BUFFER).toFixed(6))
   );
 
   const bridgeResult = await executeUsdcBridgeToCelo({
-    fromChainId: chainIdForName(initialStep.chain),
+    fromChainId: chainIdForName(bestFreshSource.chain),
     amount: String(requiredSourceAmount),
   });
 
@@ -124,6 +128,7 @@ export async function getUsdcSendCapacity(address: `0x${string}`) {
     directSendableOnCelo: maxSendableOnCelo(celo),
     totalTrackedUsdc: Number(total.toFixed(6)),
     gasReserveOnCelo: CELO_USDC_GAS_RESERVE,
+    bridgeSafetyBuffer: BRIDGE_SAFETY_BUFFER,
     byChain,
   };
 }
