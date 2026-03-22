@@ -1,91 +1,122 @@
 # Delta Rail
 
-Delta Rail is a natural-language wallet agent with hard safety rails.
+Delta Rail is a natural-language wallet agent focused on USDC payments that settle on Celo.
 
 It turns requests like:
-- `send 50 USDC to vitalik.eth`
-- `swap 200 USDC to ETH and send it to 0x...`
+- `how much usdc do i have`
+- `send 0.7 usd to test.merkim.eth`
+- `send 2 usd to merkim.eth`
 
 into a structured execution flow:
 1. parse intent
-2. resolve recipient / asset / chain
-3. run policy checks
-4. simulate / preview
-5. check balances and funding paths
-6. execute through the chosen wallet flow
-7. return a receipt
+2. resolve recipient
+3. inspect balances across tracked chains
+4. decide direct Celo send vs bridge-then-send
+5. execute
+6. return a final report with costs
 
 ## Why
 
-Most agentic transaction demos optimize for autonomy. Delta Rail optimizes for **trust**.
+Delta Rail is designed to make stablecoin payments feel conversational while staying honest about what actually happened.
 
-The goal is to let humans use natural language for blockchain actions without giving up:
-- safety
-- control
-- auditability
-- verifiable execution
+The product emphasizes:
+- balance awareness across chains
+- Celo as the final settlement rail
+- USDC as the current payment asset
+- gas paid in USDC on Celo
+- final reporting based on the real process outcome
 
 ## Target tracks
 
-- Agents With Receipts — ERC-8004
 - Best Agent on Celo
+- Agents With Receipts — ERC-8004
 
-## MVP
+## Current supported scope
 
-The MVP focuses on one narrow, real flow:
-- user asks to send a token
-- system parses the request
-- system previews exact execution
-- system checks balances / bridge path if needed
-- execution returns a receipt
+### Asset
+- USDC only
+
+### Settlement chain
+- Celo
+
+### Tracked source chains
+- Ethereum
+- Optimism
+- Arbitrum
+- Base
+- Polygon (USDC PoS)
+- Celo
+
+### Supported behaviors
+- ENS resolution for `.eth`
+- per-chain USDC balance checks
+- direct Celo USDC send
+- LI.FI-backed bridge to Celo
+- automatic bridge-then-send flow
+- gas paid in USDC on Celo
+- final reporting of amount sent, gas paid, and bridge fees when applicable
 
 ## Repo structure
 
 - `docs/architecture.md` — system design
 - `docs/mvp-plan.md` — implementation phases and demo plan
+- `docs/demo-script.md` — recommended live demo flow
+- `docs/interface-behavior.md` — user-facing behavior rules
 - `src/types.ts` — shared contracts
 - `src/parser/` — natural language -> structured intent
-- `src/resolver/` — ENS, token, chain normalization
-- `src/policy/` — safety rules and approval decisions
+- `src/resolver/` — ENS resolution
+- `src/policy/` — safety rules
 - `src/simulator/` — preview generation
+- `src/balance/` — tracked USDC + native balance checks
+- `src/funding/` — funding plan and source selection
+- `src/bridge/` — live quote lookup and LI.FI-backed bridge execution
 - `src/executor/` — real Celo USDC transaction execution
-- `src/receipt/` — receipt creation and storage
-- `src/balance/` — cross-chain native + ERC-20 balance checks
-- `src/bridge/` — live bridge quote lookup and LI.FI-backed bridge execution
-
-## Current capabilities
-
-- parse simple transfer intents
-- understand simple balance questions like `how much usdt do i have`
-- resolve ENS recipients
-- preview policy decisions
-- check native balances for a placeholder sender across major Ethereum networks/L2s
-- check tracked ERC-20 balances for USDC across major Ethereum L2s and Celo
-- produce a funding plan that bridges USDC to Celo when Celo is short
-- fetch a live bridge quote through a public aggregator fallback, with partner-provider preference hooks
-- execute a LI.FI-backed USDC bridge to Celo from the Delta Rail wallet
-- execute Celo USDC transfers with gas fees paid in USDC via Celo fee abstraction
-- return a final report including amount sent, gas fee total, and bridging fees when applicable
-- when bridging is required, request enough USDC to cover the target amount plus estimated bridge fees
-- after bridging, re-check the actual Celo USDC balance before attempting the final send
+- `src/flow/` — orchestration for direct send vs bridge-then-send
+- `src/receipt/` — receipt/report objects
 
 ## Session account env
 
-Delta Rail currently loads its local agent session account from `.env` using:
+Delta Rail loads its local agent wallet from `.env`:
 
 - `DELTA_RAIL_SESSION_PRIVATE_KEY`
 - `DELTA_RAIL_SESSION_ADDRESS`
 
+## Key rules
+
+- `USD` is treated as `USDC`
+- `me` refers to the Delta Rail wallet by default
+- direct send is used when Celo balance is sufficient after reserving gas
+- bridge is used only when direct send is not sufficient
+- user-facing answers should match the actual final process outcome
+
+## Max sendable logic
+
+Delta Rail maintains a small USDC reserve on Celo for gas.
+
+That means:
+- displayed Celo balance is not always the same as safe direct-send capacity
+- direct-send decisions use a `max sendable now` calculation
+- bridge flows also re-check actual Celo balance after the bridge before final send
+
 ## Scripts
 
 - `npm run demo` — parser + preview demo
-- `npm run balances` — cross-chain native + tracked ERC-20 balance snapshot for the placeholder sender address
-- `npm run query -- "how much usdc do i have"` — simple natural-language balance query demo
-- `npm run funding -- 5` — plan how to source and bridge enough USDC to Celo, with a recommended source route
-- `npm run bridge -- <fromChainId> <amount>` — execute a real LI.FI-backed USDC bridge to Celo from the Delta Rail wallet
-- `npm run execute -- <recipient> <amount>` — execute a real USDC transfer on Celo signed by the Delta Rail wallet
-- `npm run send -- <recipient> <amount>` — auto-bridge if needed, then continue into the final Celo USDC send in one flow
+- `npm run balances` — inspect balances across tracked chains
+- `npm run query -- "how much usdc do i have"` — natural-language balance query demo
+- `npm run funding -- 5` — plan how to source and bridge enough USDC to Celo
+- `npm run bridge -- <fromChainId> <amount>` — execute a LI.FI-backed USDC bridge to Celo
+- `npm run execute -- <recipient> <amount>` — direct Celo USDC send
+- `npm run send -- <recipient> <amount>` — automatic direct-send or bridge-then-send flow
 
-## Status
+## Demo-ready examples
 
-Scaffolded and growing. Core implementation next.
+- `npm run send -- test.merkim.eth 0.7`
+- `npm run send -- test.merkim.eth 2`
+- `npm run balances`
+
+## Current status
+
+Submission-oriented and improving.
+
+The direct Celo send path is in good shape.
+The bridge-then-send path is implemented, but still needs further real-world stabilization across source chains.

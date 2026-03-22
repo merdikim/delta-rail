@@ -5,6 +5,8 @@ import { executeUsdcBridgeToCelo } from '../bridge/execute.js';
 import { sendUsdcOnCelo } from '../executor/index.js';
 import { loadSessionAccount } from '../session/index.js';
 
+const CELO_USDC_GAS_RESERVE = 0.01;
+
 export async function sendUsdcIntentWithAutoBridge(params: {
   recipientInput: string;
   amount: string;
@@ -16,15 +18,17 @@ export async function sendUsdcIntentWithAutoBridge(params: {
     : { address: params.recipientInput as `0x${string}` };
 
   if (!recipient.address) {
-    throw new Error(`Could not resolve recipient: ${params.recipientInput}`);
+    return {
+      status: 'failed',
+      stage: 'recipient_resolution',
+      reason: `Could not resolve recipient: ${params.recipientInput}`,
+    };
   }
 
-  const celoBalances = await getBalancesForAsset(session.address, 'USDC');
-  const availableOnCelo = celoBalances.tokens
-    .filter((item) => !item.error && item.chain === 'Celo')
-    .reduce((sum, item) => sum + Number(item.formatted || 0), 0);
+  const celoAvailable = await getCeloUsdcBalance(session.address);
+  const directMaxSendable = maxSendableOnCelo(celoAvailable);
 
-  if (availableOnCelo >= desiredAmount) {
+  if (directMaxSendable >= desiredAmount) {
     const executionReceipt = await sendUsdcOnCelo({
       recipient: recipient.address as `0x${string}`,
       amount: params.amount,
@@ -32,87 +36,116 @@ export async function sendUsdcIntentWithAutoBridge(params: {
 
     return {
       status: 'completed',
+      route: 'direct_celo',
       recipient: recipient.address,
       requestedAmount: params.amount,
       actualAmountSent: params.amount,
+      maxSendableBeforeExecution: String(directMaxSendable),
       bridge: undefined,
       executionReceipt,
     };
   }
 
-  let bridgeResult: any = undefined;
-  let finalAvailable = availableOnCelo;
-  let sendAmount = params.amount;
+  const deficit = desiredAmount - directMaxSendable;
+  const bridgeTarget = desiredAmount + CELO_USDC_GAS_RESERVE;
+  const initialPlan = await planBridgeFundingToCelo(session.address, 'USDC', bridgeTarget);
+  const initialStep = initialPlan.steps[0];
 
-  if (availableOnCelo < desiredAmount) {
-    const deficit = desiredAmount - availableOnCelo;
-    const initialPlan = await planBridgeFundingToCelo(session.address, 'USDC', desiredAmount);
-    const initialStep = initialPlan.steps[0];
-    if (!initialStep) {
-      throw new Error('No fundable bridge source found.');
-    }
+  if (!initialStep) {
+    return {
+      status: 'failed',
+      stage: 'bridge_planning',
+      reason: 'No fundable bridge source found.',
+      maxSendableNow: String(directMaxSendable),
+    };
+  }
 
-    const quotedArrival = Number(initialPlan.quotedToAmount || 0);
-    const quotedInput = Number(initialStep.amountToBridge || 0);
-    const efficiency = quotedArrival > 0 && quotedInput > 0 ? quotedArrival / quotedInput : 0.95;
-    const sourceAvailable = Number(initialStep.available || 0);
-    const requiredSourceAmount = Math.min(
-      sourceAvailable,
-      Number((deficit / Math.max(efficiency, 0.000001) + 0.001).toFixed(6))
-    );
+  const quotedArrival = Number(initialPlan.quotedToAmount || 0);
+  const quotedInput = Number(initialStep.amountToBridge || 0);
+  const efficiency = quotedArrival > 0 && quotedInput > 0 ? quotedArrival / quotedInput : 0.95;
+  const sourceAvailable = Number(initialStep.available || 0);
+  const requiredSourceAmount = Math.min(
+    sourceAvailable,
+    Number((deficit / Math.max(efficiency, 0.000001) + 0.001).toFixed(6))
+  );
 
-    bridgeResult = await executeUsdcBridgeToCelo({
-      fromChainId:
-        initialStep.chain === 'Base'
-          ? 8453
-          : initialStep.chain === 'OP Mainnet'
-            ? 10
-            : initialStep.chain === 'Arbitrum One'
-              ? 42161
-              : initialStep.chain === 'Polygon'
-                ? 137
-                : initialStep.chain === 'Ethereum'
-                  ? 1
-                  : 8453,
-      amount: String(requiredSourceAmount),
-    });
+  const bridgeResult = await executeUsdcBridgeToCelo({
+    fromChainId: chainIdForName(initialStep.chain),
+    amount: String(requiredSourceAmount),
+  });
 
-    const refreshedCeloBalances = await getBalancesForAsset(session.address, 'USDC');
-    finalAvailable = refreshedCeloBalances.tokens
-      .filter((item) => !item.error && item.chain === 'Celo')
-      .reduce((sum, item) => sum + Number(item.formatted || 0), 0);
+  const finalAvailable = await getCeloUsdcBalance(session.address);
+  const finalMaxSendable = maxSendableOnCelo(finalAvailable);
 
-    if (finalAvailable < desiredAmount) {
-      return {
-        status: 'bridged_but_insufficient_for_final_send',
-        recipient: recipient.address,
-        requestedAmount: params.amount,
-        availableAfterBridge: String(finalAvailable),
-        bridge: summarizeBridgeResult(bridgeResult),
-      };
-    }
-
-    sendAmount = String(Math.min(desiredAmount, finalAvailable));
+  if (finalMaxSendable < desiredAmount) {
+    return {
+      status: 'failed',
+      stage: 'post_bridge_balance_check',
+      reason: 'Bridge completed, but spendable Celo USDC is still below the requested amount after reserving gas.',
+      recipient: recipient.address,
+      requestedAmount: params.amount,
+      maxSendableNow: String(finalMaxSendable),
+      bridge: summarizeBridgeResult(bridgeResult),
+    };
   }
 
   const executionReceipt = await sendUsdcOnCelo({
     recipient: recipient.address as `0x${string}`,
-    amount: sendAmount,
+    amount: params.amount,
   });
 
-  if (bridgeResult && executionReceipt.report) {
+  if (executionReceipt.report) {
     executionReceipt.report.bridgingFees = computeBridgeFees(bridgeResult);
     executionReceipt.report.bridgingFeeAsset = 'USDC';
   }
 
   return {
     status: 'completed',
+    route: 'bridge_then_celo',
     recipient: recipient.address,
     requestedAmount: params.amount,
-    actualAmountSent: sendAmount,
-    bridge: bridgeResult ? summarizeBridgeResult(bridgeResult) : undefined,
+    actualAmountSent: params.amount,
+    maxSendableBeforeExecution: String(directMaxSendable),
+    maxSendableAfterBridge: String(finalMaxSendable),
+    bridge: summarizeBridgeResult(bridgeResult),
     executionReceipt,
   };
+}
+
+export async function getUsdcSendCapacity(address: `0x${string}`) {
+  const balances = await getBalancesForAsset(address, 'USDC');
+  const byChain = balances.tokens
+    .filter((item) => !item.error)
+    .map((item) => ({ chain: item.chain, amount: Number(item.formatted || 0) }));
+  const celo = byChain.find((item) => item.chain === 'Celo')?.amount || 0;
+  const total = byChain.reduce((sum, item) => sum + item.amount, 0);
+
+  return {
+    directSendableOnCelo: maxSendableOnCelo(celo),
+    totalTrackedUsdc: Number(total.toFixed(6)),
+    gasReserveOnCelo: CELO_USDC_GAS_RESERVE,
+    byChain,
+  };
+}
+
+async function getCeloUsdcBalance(address: `0x${string}`) {
+  const balances = await getBalancesForAsset(address, 'USDC');
+  return balances.tokens
+    .filter((item) => !item.error && item.chain === 'Celo')
+    .reduce((sum, item) => sum + Number(item.formatted || 0), 0);
+}
+
+function maxSendableOnCelo(balance: number) {
+  return Number(Math.max(0, balance - CELO_USDC_GAS_RESERVE).toFixed(6));
+}
+
+function chainIdForName(chain: string) {
+  if (chain === 'Base') return 8453;
+  if (chain === 'OP Mainnet') return 10;
+  if (chain === 'Arbitrum One') return 42161;
+  if (chain === 'Polygon') return 137;
+  if (chain === 'Ethereum') return 1;
+  return 8453;
 }
 
 function computeBridgeFees(result: any): string | undefined {
