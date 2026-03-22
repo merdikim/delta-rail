@@ -1,0 +1,5 @@
+.env
+.env.*
+!.env.example
+!.env.frontend.example
+node_modules/
