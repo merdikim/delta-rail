@@ -66,6 +66,7 @@ The MVP focuses on one narrow, real flow:
 - execute a LI.FI-backed USDC bridge to Celo from the Delta Rail wallet
 - execute Celo USDC transfers with gas fees paid in USDC via Celo fee abstraction
 - return a final report including amount sent, gas fee total, and bridging fees when applicable
+- when bridging is required, request enough USDC to cover the target amount plus estimated bridge fees
 
 ## Session account env
 

@@ -26,21 +26,36 @@ export async function sendUsdcIntentWithAutoBridge(params: {
 
   let bridgeResult: any = undefined;
   let finalAvailable = availableOnCelo;
+  let sendAmount = params.amount;
 
   if (availableOnCelo < desiredAmount) {
-    const fundingPlan = await planBridgeFundingToCelo(session.address, 'USDC', desiredAmount);
+    const estimatedFeeBuffer = Math.max(0.02, desiredAmount * 0.01);
+    const targetBridgeArrival = desiredAmount + estimatedFeeBuffer;
+    const fundingPlan = await planBridgeFundingToCelo(session.address, 'USDC', targetBridgeArrival);
     const sourceStep = fundingPlan.steps[0];
     if (!sourceStep) {
       throw new Error('No fundable bridge source found.');
     }
 
-    const quotedToAmount = Number(fundingPlan.quotedToAmount || 0);
     bridgeResult = await executeUsdcBridgeToCelo({
-      fromChainId: sourceStep.chain === 'Base' ? 8453 : sourceStep.chain === 'OP Mainnet' ? 10 : sourceStep.chain === 'Arbitrum One' ? 42161 : sourceStep.chain === 'Polygon' ? 137 : sourceStep.chain === 'Ethereum' ? 1 : 8453,
+      fromChainId:
+        sourceStep.chain === 'Base'
+          ? 8453
+          : sourceStep.chain === 'OP Mainnet'
+            ? 10
+            : sourceStep.chain === 'Arbitrum One'
+              ? 42161
+              : sourceStep.chain === 'Polygon'
+                ? 137
+                : sourceStep.chain === 'Ethereum'
+                  ? 1
+                  : 8453,
       amount: sourceStep.amountToBridge,
     });
 
-    finalAvailable = availableOnCelo + quotedToAmount;
+    const actualToAmount = Number(bridgeResult?.toAmount || 0) / 1_000_000;
+    finalAvailable = availableOnCelo + actualToAmount;
+
     if (finalAvailable < desiredAmount) {
       return {
         status: 'bridged_but_insufficient_for_final_send',
@@ -50,11 +65,13 @@ export async function sendUsdcIntentWithAutoBridge(params: {
         bridge: summarizeBridgeResult(bridgeResult),
       };
     }
+
+    sendAmount = String(Math.min(desiredAmount, finalAvailable));
   }
 
   const executionReceipt = await sendUsdcOnCelo({
     recipient: recipient.address as `0x${string}`,
-    amount: params.amount,
+    amount: sendAmount,
   });
 
   if (bridgeResult && executionReceipt.report) {
@@ -66,6 +83,7 @@ export async function sendUsdcIntentWithAutoBridge(params: {
     status: 'completed',
     recipient: recipient.address,
     requestedAmount: params.amount,
+    actualAmountSent: sendAmount,
     bridge: bridgeResult ? summarizeBridgeResult(bridgeResult) : undefined,
     executionReceipt,
   };
