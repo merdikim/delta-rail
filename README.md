@@ -1,36 +1,42 @@
 # Delta Rail
 
-Delta Rail is a natural-language wallet agent focused on USDC payments that settle on Celo.
+Delta Rail is a natural-language USDC payment agent that settles on Celo.
 
-It turns requests like:
+It interprets requests like:
 - `how much usdc do i have`
 - `send 0.7 usd to test.merkim.eth`
 - `send 2 usd to merkim.eth`
 
-into a structured execution flow:
-1. parse intent
-2. resolve recipient
+and turns them into a real execution flow:
+1. parse the request
+2. resolve the ENS recipient
 3. inspect balances across tracked chains
-4. decide direct Celo send vs bridge-then-send
-5. execute
-6. return a final report with costs
+4. decide whether direct Celo settlement is possible
+5. bridge to Celo if needed
+6. execute the final USDC transfer on Celo
+7. report the actual final result with fees
 
-## Why
+## Why Delta Rail exists
+Stablecoin payments are still fragmented across chains. Users know what they want to do, but not necessarily:
+- where their funds currently sit
+- whether they have enough on the destination chain
+- which bridge path to use
+- how much the total cost will be
 
-Delta Rail is designed to make stablecoin payments feel conversational while staying honest about what actually happened.
+Delta Rail handles those steps for a narrow but real use case: **USDC payments that settle on Celo**.
 
-The product emphasizes:
-- balance awareness across chains
-- Celo as the final settlement rail
-- USDC as the current payment asset
-- gas paid in USDC on Celo
-- final reporting based on the real process outcome
+## Why this is agentic
+Delta Rail is not a simple transfer form. It reasons over:
+- user intent
+- ENS resolution
+- per-chain balances
+- bridge necessity
+- source-chain selection
+- whether final settlement is actually possible
+- final reporting after execution
 
-## Target tracks
-
-- Best Agent on Celo
-- Agents With Receipts — ERC-8004
-- ENS / identity-aligned naming and resolution track
+## Why Celo
+Celo is used as the final settlement rail because it is stablecoin-friendly, inexpensive to transact on, and supports paying gas in stablecoins. Delta Rail uses Celo for the final payment step and sources funds from other chains when needed.
 
 ## Current supported scope
 
@@ -50,58 +56,42 @@ The product emphasizes:
 
 ### Supported behaviors
 - ENS resolution for `.eth`
-- per-chain USDC balance checks
+- cross-chain USDC balance checks
 - direct Celo USDC send
-- LI.FI-backed bridge to Celo
-- automatic bridge-then-send flow
+- LI.FI-backed bridge execution to Celo
+- automatic bridge-then-send orchestration
 - gas paid in USDC on Celo
-- final reporting of amount sent, gas paid, and bridge fees when applicable
+- final reporting with amount sent, gas paid, and bridge fees
 
 ## Repo structure
-
 - `docs/architecture.md` — system design
 - `docs/mvp-plan.md` — implementation phases and demo plan
-- `docs/demo-script.md` — recommended live demo flow
-- `docs/interface-behavior.md` — user-facing behavior rules
-- `src/types.ts` — shared contracts
-- `src/parser/` — natural language -> structured intent
+- `docs/demo-script.md` — suggested live demo flow
+- `docs/interface-behavior.md` — interface and reply behavior
+- `docs/build-story.md` — build narrative and key design decisions
+- `SUBMISSION.md` — submission-ready summary draft
+- `src/parser/` — natural language parsing
 - `src/resolver/` — ENS resolution
-- `src/policy/` — safety rules
-- `src/simulator/` — preview generation
-- `src/balance/` — tracked USDC + native balance checks
-- `src/funding/` — funding plan and source selection
-- `src/bridge/` — live quote lookup and LI.FI-backed bridge execution
-- `src/executor/` — real Celo USDC transaction execution
+- `src/balance/` — USDC balance checks across tracked chains
+- `src/funding/` — funding plan and source-chain selection
+- `src/bridge/` — bridge quote and LI.FI-backed bridge execution
+- `src/executor/` — real Celo USDC transfer execution
 - `src/flow/` — orchestration for direct send vs bridge-then-send
-- `src/receipt/` — receipt/report objects
+- `src/receipt/` — receipt and report structures
 
 ## Session account env
-
 Delta Rail loads its local agent wallet from `.env`:
-
 - `DELTA_RAIL_SESSION_PRIVATE_KEY`
 - `DELTA_RAIL_SESSION_ADDRESS`
 
-## Key rules
-
-- `USD` is treated as `USDC`
+## Product rules
+- `USD` is interpreted as `USDC`
 - `me` refers to the Delta Rail wallet by default
-- direct send is used when Celo balance is sufficient after reserving gas
-- bridge is used only when direct send is not sufficient
-- user-facing answers should match the actual final process outcome
-
-## Max sendable logic
-
-Delta Rail maintains a small USDC reserve on Celo for gas.
-
-That means:
-- displayed Celo balance is not always the same as safe direct-send capacity
-- direct-send decisions use a `max sendable now` calculation based on estimated Celo gas in USDC plus a margin
-- bridge flows target the requested amount plus estimated Celo gas reserve and a safety buffer
-- bridge flows also re-check actual Celo balance after the bridge before final send
+- direct send is used when Celo balance is sufficient for the requested amount plus headroom
+- bridge is used when direct send is not sufficient
+- user-facing answers should reflect the actual final process outcome, not the intended path
 
 ## Scripts
-
 - `npm run demo` — parser + preview demo
 - `npm run balances` — inspect balances across tracked chains
 - `npm run query -- "how much usdc do i have"` — natural-language balance query demo
@@ -111,14 +101,25 @@ That means:
 - `npm run send -- <recipient> <amount>` — automatic direct-send or bridge-then-send flow
 
 ## Demo-ready examples
-
-- `npm run send -- test.merkim.eth 0.7`
-- `npm run send -- test.merkim.eth 2`
 - `npm run balances`
+- `npm run send -- test.merkim.eth 0.7`
+- `npm run bridge -- 8453 0.5`
+- `npm run send -- test.merkim.eth 2`
+
+## Track fit
+- Best Agent on Celo
+- Agents With Receipts — ERC-8004
+- ENS / naming-resolution-aligned angle
+
+## Open source repo
+https://github.com/merdikim/delta-rail
 
 ## Current status
+Delta Rail is a real, narrow, hackathon-ready payment agent.
 
-Submission-oriented and improving.
-
-The direct Celo send path is in good shape.
-The bridge-then-send path is implemented, but still needs further real-world stabilization across source chains.
+The strongest path today is:
+- USDC
+- Celo settlement
+- ENS recipient resolution
+- bridge when needed
+- honest final reporting
