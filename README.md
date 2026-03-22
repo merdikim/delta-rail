@@ -67,6 +67,7 @@ The MVP focuses on one narrow, real flow:
 - execute Celo USDC transfers with gas fees paid in USDC via Celo fee abstraction
 - return a final report including amount sent, gas fee total, and bridging fees when applicable
 - when bridging is required, request enough USDC to cover the target amount plus estimated bridge fees
+- after bridging, re-check the actual Celo USDC balance before attempting the final send
 
 ## Session account env
 

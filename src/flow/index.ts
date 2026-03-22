@@ -53,8 +53,10 @@ export async function sendUsdcIntentWithAutoBridge(params: {
       amount: sourceStep.amountToBridge,
     });
 
-    const actualToAmount = Number(bridgeResult?.toAmount || 0) / 1_000_000;
-    finalAvailable = availableOnCelo + actualToAmount;
+    const refreshedCeloBalances = await getBalancesForAsset(session.address, 'USDC');
+    finalAvailable = refreshedCeloBalances.tokens
+      .filter((item) => !item.error && item.chain === 'Celo')
+      .reduce((sum, item) => sum + Number(item.formatted || 0), 0);
 
     if (finalAvailable < desiredAmount) {
       return {
