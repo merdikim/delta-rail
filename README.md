@@ -106,6 +106,10 @@ Delta Rail loads its local agent wallet from `.env`:
 - `npm run bridge -- 8453 0.5`
 - `npm run send -- test.merkim.eth 2`
 
+## Try Delta Rail on Telegram
+Where relevant, Delta Rail can also be tried through:
+- `@delta_open_claw_bot`
+
 ## Track fit
 - Best Agent on Celo
 - Agents With Receipts — ERC-8004

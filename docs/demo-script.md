@@ -54,3 +54,4 @@ Expected result:
 - It checks balances across chains, selects funding paths, and settles on Celo.
 - It uses Celo fee abstraction so gas is paid in USDC.
 - It returns final cost reporting: amount sent, gas, and bridge fees when applicable.
+- It can also be tried through Telegram via `@delta_open_claw_bot`.

@@ -63,6 +63,10 @@ Delta Rail demonstrates that a crypto agent can take a plain-English payment req
 - `npm run bridge -- 8453 0.5`
 - `npm run send -- test.merkim.eth 2`
 
+## Live interface
+Where relevant, Delta Rail can also be tried through Telegram at:
+- `@delta_open_claw_bot`
+
 ## Notable implementation details
 - `USD` is interpreted as `USDC`
 - `me` refers to the Delta Rail wallet by default in the interface layer

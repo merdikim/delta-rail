@@ -107,6 +107,10 @@ Session wallet env vars:
 - `npm run send -- test.merkim.eth 2`
 - `npm run balances`
 
+## Telegram interface
+Where relevant, judges and testers can also try Delta Rail through:
+- `@delta_open_claw_bot`
+
 ## Best track fit
 - Best Agent on Celo
 - Agents With Receipts — ERC-8004
