@@ -64,6 +64,7 @@ The MVP focuses on one narrow, real flow:
 - produce a funding plan that bridges USDC to Celo when Celo is short
 - fetch a live bridge quote through a public aggregator fallback, with partner-provider preference hooks
 - execute Celo USDC transfers with gas fees paid in USDC via Celo fee abstraction
+- return a final report including amount sent, gas fee total, and bridging fees when applicable
 
 ## Session account env
 

@@ -1,4 +1,4 @@
-import { createPublicClient, createWalletClient, http, parseUnits } from 'viem';
+import { createPublicClient, createWalletClient, formatUnits, http, parseUnits } from 'viem';
 import { celo } from 'viem/chains';
 import { loadSessionAccount } from '../session/index.js';
 import type { ExecutionReceipt } from '../types.js';
@@ -45,6 +45,8 @@ export async function sendUsdcOnCelo(params: {
   });
 
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  const gasFeeRaw = receipt.effectiveGasPrice ? receipt.gasUsed * receipt.effectiveGasPrice : undefined;
+  const gasFeeTotal = gasFeeRaw !== undefined ? formatUnits(gasFeeRaw, 18) : undefined;
 
   return {
     txHash: hash,
@@ -61,5 +63,13 @@ export async function sendUsdcOnCelo(params: {
     },
     checksPassed: ['signed_with_delta_rail_wallet', 'submitted_on_celo', 'gas_paid_in_usdc'],
     timestamp: new Date().toISOString(),
+    report: {
+      amountSent: params.amount,
+      asset: 'USDC',
+      gasFeeTotal,
+      gasFeeAsset: 'USDC',
+      bridgingFees: undefined,
+      bridgingFeeAsset: undefined,
+    },
   };
 }

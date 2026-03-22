@@ -49,6 +49,14 @@ export interface ExecutionReceipt {
   finalParams: Record<string, string | number | boolean | undefined>;
   checksPassed: string[];
   timestamp: string;
+  report?: {
+    amountSent?: string;
+    asset?: string;
+    gasFeeTotal?: string;
+    gasFeeAsset?: string;
+    bridgingFees?: string;
+    bridgingFeeAsset?: string;
+  };
 }
 
 export interface NativeBalanceSnapshot {
