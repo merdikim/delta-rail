@@ -48,7 +48,7 @@ The MVP focuses on one narrow, real flow:
 - `src/resolver/` — ENS, token, chain normalization
 - `src/policy/` — safety rules and approval decisions
 - `src/simulator/` — preview generation
-- `src/executor/` — transaction execution
+- `src/executor/` — real Celo USDC transaction execution
 - `src/receipt/` — receipt creation and storage
 - `src/balance/` — cross-chain native + ERC-20 balance checks
 - `src/bridge/` — live bridge quote lookup and provider abstraction
@@ -63,6 +63,7 @@ The MVP focuses on one narrow, real flow:
 - check tracked ERC-20 balances for USDC across major Ethereum L2s and Celo
 - produce a funding plan that bridges USDC to Celo when Celo is short
 - fetch a live bridge quote through a public aggregator fallback, with partner-provider preference hooks
+- execute Celo USDC transfers with gas fees paid in USDC via Celo fee abstraction
 
 ## Session account env
 
@@ -77,6 +78,11 @@ Delta Rail currently loads its local agent session account from `.env` using:
 - `npm run balances` — cross-chain native + tracked ERC-20 balance snapshot for the placeholder sender address
 - `npm run query -- "how much usdc do i have"` — simple natural-language balance query demo
 - `npm run funding -- 5` — plan how to source and bridge enough USDC to Celo, with a recommended source route
+
+## Status
+
+Scaffolded and growing. Core implementation next.
+on Celo signed by the Delta Rail wallet
 
 ## Status
 
