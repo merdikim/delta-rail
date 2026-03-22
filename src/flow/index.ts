@@ -2,10 +2,9 @@ import { resolveRecipient } from '../resolver/index.js';
 import { getBalancesForAsset } from '../balance/index.js';
 import { planBridgeFundingToCelo } from '../funding/index.js';
 import { executeUsdcBridgeToCelo } from '../bridge/execute.js';
-import { sendUsdcOnCelo } from '../executor/index.js';
+import { estimateUsdcTransferGasOnCelo, sendUsdcOnCelo } from '../executor/index.js';
 import { loadSessionAccount } from '../session/index.js';
 
-const CELO_USDC_GAS_RESERVE = 0.01;
 const BRIDGE_SAFETY_BUFFER = 0.02;
 
 export async function sendUsdcIntentWithAutoBridge(params: {
@@ -26,8 +25,13 @@ export async function sendUsdcIntentWithAutoBridge(params: {
     };
   }
 
+  const gasEstimate = await estimateUsdcTransferGasOnCelo({
+    recipient: recipient.address as `0x${string}`,
+    amount: params.amount,
+  });
+
   const celoAvailable = await getCeloUsdcBalance(session.address);
-  const directMaxSendable = maxSendableOnCelo(celoAvailable);
+  const directMaxSendable = maxSendableOnCelo(celoAvailable, gasEstimate.gasFeeWithMargin);
 
   if (directMaxSendable >= desiredAmount) {
     const executionReceipt = await sendUsdcOnCelo({
@@ -48,8 +52,8 @@ export async function sendUsdcIntentWithAutoBridge(params: {
   }
 
   const deficit = desiredAmount - directMaxSendable;
-  const bridgeTarget = desiredAmount + CELO_USDC_GAS_RESERVE + BRIDGE_SAFETY_BUFFER;
-  const freshCapacity = await getUsdcSendCapacity(session.address);
+  const bridgeTarget = desiredAmount + gasEstimate.gasFeeWithMargin + BRIDGE_SAFETY_BUFFER;
+  const freshCapacity = await getUsdcSendCapacity(session.address, gasEstimate.gasFeeWithMargin);
   const bestFreshSource = freshCapacity.byChain
     .filter((item) => item.chain !== 'Celo' && item.amount > 0)
     .sort((a, b) => sourcePriority(b.chain, b.amount, deficit) - sourcePriority(a.chain, a.amount, deficit))[0];
@@ -70,7 +74,7 @@ export async function sendUsdcIntentWithAutoBridge(params: {
   const efficiency = quotedArrival > 0 && quotedInput > 0 ? quotedArrival / quotedInput : 0.95;
   const requiredSourceAmount = Math.min(
     bestFreshSource.amount,
-    Number((deficit / Math.max(efficiency, 0.000001) + BRIDGE_SAFETY_BUFFER).toFixed(6))
+    Number((deficit / Math.max(efficiency, 0.000001) + BRIDGE_SAFETY_BUFFER + gasEstimate.gasFeeWithMargin).toFixed(6))
   );
 
   const bridgeResult = await executeUsdcBridgeToCelo({
@@ -79,7 +83,7 @@ export async function sendUsdcIntentWithAutoBridge(params: {
   });
 
   const finalAvailable = await getCeloUsdcBalance(session.address);
-  const finalMaxSendable = maxSendableOnCelo(finalAvailable);
+  const finalMaxSendable = maxSendableOnCelo(finalAvailable, gasEstimate.gasFeeWithMargin);
 
   if (finalMaxSendable < desiredAmount) {
     return {
@@ -116,18 +120,19 @@ export async function sendUsdcIntentWithAutoBridge(params: {
   };
 }
 
-export async function getUsdcSendCapacity(address: `0x${string}`) {
+export async function getUsdcSendCapacity(address: `0x${string}`, gasReserveOverride?: number) {
   const balances = await getBalancesForAsset(address, 'USDC');
   const byChain = balances.tokens
     .filter((item) => !item.error)
     .map((item) => ({ chain: item.chain, amount: Number(item.formatted || 0) }));
   const celo = byChain.find((item) => item.chain === 'Celo')?.amount || 0;
   const total = byChain.reduce((sum, item) => sum + item.amount, 0);
+  const gasReserveOnCelo = gasReserveOverride ?? 0.01;
 
   return {
-    directSendableOnCelo: maxSendableOnCelo(celo),
+    directSendableOnCelo: maxSendableOnCelo(celo, gasReserveOnCelo),
     totalTrackedUsdc: Number(total.toFixed(6)),
-    gasReserveOnCelo: CELO_USDC_GAS_RESERVE,
+    gasReserveOnCelo,
     bridgeSafetyBuffer: BRIDGE_SAFETY_BUFFER,
     byChain,
   };
@@ -140,8 +145,8 @@ async function getCeloUsdcBalance(address: `0x${string}`) {
     .reduce((sum, item) => sum + Number(item.formatted || 0), 0);
 }
 
-function maxSendableOnCelo(balance: number) {
-  return Number(Math.max(0, balance - CELO_USDC_GAS_RESERVE).toFixed(6));
+function maxSendableOnCelo(balance: number, gasReserveOnCelo: number) {
+  return Number(Math.max(0, balance - gasReserveOnCelo).toFixed(6));
 }
 
 function sourcePriority(chain: string, amount: number, needed: number) {
