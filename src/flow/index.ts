@@ -32,7 +32,8 @@ export async function sendUsdcIntentWithAutoBridge(params: {
     const estimatedFeeBuffer = Math.max(0.02, desiredAmount * 0.01);
     const targetBridgeArrival = desiredAmount + estimatedFeeBuffer;
     const fundingPlan = await planBridgeFundingToCelo(session.address, 'USDC', targetBridgeArrival);
-    const sourceStep = fundingPlan.steps[0];
+    const fallbackPlan = await planBridgeFundingToCelo(session.address, 'USDC', desiredAmount);
+    const sourceStep = fundingPlan.steps[0] || fallbackPlan.steps[0];
     if (!sourceStep) {
       throw new Error('No fundable bridge source found.');
     }
