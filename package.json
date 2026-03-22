@@ -7,9 +7,13 @@
     "demo": "node --loader ts-node/esm src/index.ts",
     "balances": "node --loader ts-node/esm src/balance-demo.ts",
     "query": "node --loader ts-node/esm src/query-demo.ts",
-    "funding": "node --loader ts-node/esm src/funding-demo.ts"
+    "funding": "node --loader ts-node/esm src/funding-demo.ts",
+    "execute": "node --loader ts-node/esm src/execute-demo.ts",
+    "bridge": "node --loader ts-node/esm src/bridge-execute-demo.ts"
   },
   "dependencies": {
+    "@lifi/sdk": "^3.7.7",
+    "dotenv": "^16.6.1",
     "viem": "^2.37.5"
   },
   "devDependencies": {
