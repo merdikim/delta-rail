@@ -139,6 +139,12 @@ function maxSendableOnCelo(balance: number) {
   return Number(Math.max(0, balance - CELO_USDC_GAS_RESERVE).toFixed(6));
 }
 
+function sourcePriority(chain: string, amount: number, needed: number) {
+  const base = chain === 'Base' ? 100 : chain === 'OP Mainnet' ? 90 : chain === 'Arbitrum One' ? 85 : chain === 'Polygon' ? 80 : chain === 'Ethereum' ? 70 : 60;
+  const sufficiency = amount >= needed ? 20 : (amount / Math.max(needed, 0.000001)) * 10;
+  return base + sufficiency;
+}
+
 function chainIdForName(chain: string) {
   if (chain === 'Base') return 8453;
   if (chain === 'OP Mainnet') return 10;
