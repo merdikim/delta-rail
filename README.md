@@ -80,16 +80,9 @@ Delta Rail currently loads its local agent session account from `.env` using:
 - `npm run balances` — cross-chain native + tracked ERC-20 balance snapshot for the placeholder sender address
 - `npm run query -- "how much usdc do i have"` — simple natural-language balance query demo
 - `npm run funding -- 5` — plan how to source and bridge enough USDC to Celo, with a recommended source route
-
-## Status
-
-Scaffolded and growing. Core implementation next.
-on Celo signed by the Delta Rail wallet
-
-## Status
-
-Scaffolded and growing. Core implementation next.
-xecute a real USDC transfer on Celo signed by the Delta Rail wallet
+- `npm run bridge -- <fromChainId> <amount>` — execute a real LI.FI-backed USDC bridge to Celo from the Delta Rail wallet
+- `npm run execute -- <recipient> <amount>` — execute a real USDC transfer on Celo signed by the Delta Rail wallet
+- `npm run send -- <recipient> <amount>` — auto-bridge if needed, then continue into the final Celo USDC send in one flow
 
 ## Status
 

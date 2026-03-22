@@ -9,7 +9,8 @@
     "query": "node --loader ts-node/esm src/query-demo.ts",
     "funding": "node --loader ts-node/esm src/funding-demo.ts",
     "execute": "node --loader ts-node/esm src/execute-demo.ts",
-    "bridge": "node --loader ts-node/esm src/bridge-execute-demo.ts"
+    "bridge": "node --loader ts-node/esm src/bridge-execute-demo.ts",
+    "send": "node --loader ts-node/esm src/send-demo.ts"
   },
   "dependencies": {
     "@lifi/sdk": "^3.7.7",
