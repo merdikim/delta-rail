@@ -29,29 +29,36 @@ export async function sendUsdcIntentWithAutoBridge(params: {
   let sendAmount = params.amount;
 
   if (availableOnCelo < desiredAmount) {
-    const estimatedFeeBuffer = Math.max(0.02, desiredAmount * 0.01);
-    const targetBridgeArrival = desiredAmount + estimatedFeeBuffer;
-    const fundingPlan = await planBridgeFundingToCelo(session.address, 'USDC', targetBridgeArrival);
-    const fallbackPlan = await planBridgeFundingToCelo(session.address, 'USDC', desiredAmount);
-    const sourceStep = fundingPlan.steps[0] || fallbackPlan.steps[0];
-    if (!sourceStep) {
+    const deficit = desiredAmount - availableOnCelo;
+    const initialPlan = await planBridgeFundingToCelo(session.address, 'USDC', desiredAmount);
+    const initialStep = initialPlan.steps[0];
+    if (!initialStep) {
       throw new Error('No fundable bridge source found.');
     }
 
+    const quotedArrival = Number(initialPlan.quotedToAmount || 0);
+    const quotedInput = Number(initialStep.amountToBridge || 0);
+    const efficiency = quotedArrival > 0 && quotedInput > 0 ? quotedArrival / quotedInput : 0.95;
+    const sourceAvailable = Number(initialStep.available || 0);
+    const requiredSourceAmount = Math.min(
+      sourceAvailable,
+      Number((deficit / Math.max(efficiency, 0.000001) + 0.001).toFixed(6))
+    );
+
     bridgeResult = await executeUsdcBridgeToCelo({
       fromChainId:
-        sourceStep.chain === 'Base'
+        initialStep.chain === 'Base'
           ? 8453
-          : sourceStep.chain === 'OP Mainnet'
+          : initialStep.chain === 'OP Mainnet'
             ? 10
-            : sourceStep.chain === 'Arbitrum One'
+            : initialStep.chain === 'Arbitrum One'
               ? 42161
-              : sourceStep.chain === 'Polygon'
+              : initialStep.chain === 'Polygon'
                 ? 137
-                : sourceStep.chain === 'Ethereum'
+                : initialStep.chain === 'Ethereum'
                   ? 1
                   : 8453,
-      amount: sourceStep.amountToBridge,
+      amount: String(requiredSourceAmount),
     });
 
     const refreshedCeloBalances = await getBalancesForAsset(session.address, 'USDC');
