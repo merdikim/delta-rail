@@ -18,6 +18,7 @@
 - [ ] **Best Use of Delegations (MetaMask)**
 - [ ] **Agents With Receipts — ERC-8004**
 - [ ] **Best Agent on Celo**
+- [ ] **ENS / naming-resolution-aligned track**
 
 ### Stretch tracks
 - [ ] **Best Use of Locus**

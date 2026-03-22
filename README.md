@@ -30,6 +30,7 @@ The product emphasizes:
 
 - Best Agent on Celo
 - Agents With Receipts — ERC-8004
+- ENS / identity-aligned naming and resolution track
 
 ## Current supported scope
 
