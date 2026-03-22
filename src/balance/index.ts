@@ -55,8 +55,7 @@ const tokenRegistry = [
   { chain: arbitrum, token: 'USDC', address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831' },
   { chain: base, token: 'USDC', address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' },
   { chain: polygon, token: 'USDC', address: '0x3c499c542cEF5E3811e1192ce70d8cc03d5c3359' },
-  { chain: celo, token: 'USDC', address: '0xceba9300f2b948710d2653dd7b07f33a8b32118c' },
-  { chain: celo, token: 'cUSD', address: '0x765de816845861e75a25fca122bb6898b8b1282a' },
+  { chain: celo, token: 'USDC', address: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C' },
 ] as const;
 
 export async function getNativeBalancesAcrossChains(inputAddress: string): Promise<ChainBalanceResult[]> {

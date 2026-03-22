@@ -11,13 +11,13 @@ into a structured execution flow:
 2. resolve recipient / asset / chain
 3. run policy checks
 4. simulate / preview
-5. require approval if needed
-6. execute through constrained wallet permissions
+5. check balances and funding paths
+6. execute through the chosen wallet flow
 7. return a receipt
 
 ## Why
 
-Most agentic transaction demos optimize for autonomy. Guardrail optimizes for **trust**.
+Most agentic transaction demos optimize for autonomy. Delta Rail optimizes for **trust**.
 
 The goal is to let humans use natural language for blockchain actions without giving up:
 - safety
@@ -27,7 +27,6 @@ The goal is to let humans use natural language for blockchain actions without gi
 
 ## Target tracks
 
-- Best Use of Delegations (MetaMask)
 - Agents With Receipts — ERC-8004
 - Best Agent on Celo
 
@@ -37,7 +36,7 @@ The MVP focuses on one narrow, real flow:
 - user asks to send a token
 - system parses the request
 - system previews exact execution
-- policy engine decides whether it can proceed
+- system checks balances / bridge path if needed
 - execution returns a receipt
 
 ## Repo structure
@@ -61,9 +60,16 @@ The MVP focuses on one narrow, real flow:
 - resolve ENS recipients
 - preview policy decisions
 - check native balances for a placeholder sender across major Ethereum networks/L2s
-- check tracked ERC-20 balances, starting with USDC across major networks and cUSD on Celo
+- check tracked ERC-20 balances for USDC across major Ethereum L2s and Celo
 - produce a funding plan that bridges USDC to Celo when Celo is short
 - fetch a live bridge quote through a public aggregator fallback, with partner-provider preference hooks
+
+## Session account env
+
+Delta Rail currently loads its local agent session account from `.env` using:
+
+- `DELTA_RAIL_SESSION_PRIVATE_KEY`
+- `DELTA_RAIL_SESSION_ADDRESS`
 
 ## Scripts
 
