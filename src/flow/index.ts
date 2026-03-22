@@ -24,6 +24,22 @@ export async function sendUsdcIntentWithAutoBridge(params: {
     .filter((item) => !item.error && item.chain === 'Celo')
     .reduce((sum, item) => sum + Number(item.formatted || 0), 0);
 
+  if (availableOnCelo >= desiredAmount) {
+    const executionReceipt = await sendUsdcOnCelo({
+      recipient: recipient.address as `0x${string}`,
+      amount: params.amount,
+    });
+
+    return {
+      status: 'completed',
+      recipient: recipient.address,
+      requestedAmount: params.amount,
+      actualAmountSent: params.amount,
+      bridge: undefined,
+      executionReceipt,
+    };
+  }
+
   let bridgeResult: any = undefined;
   let finalAvailable = availableOnCelo;
   let sendAmount = params.amount;
